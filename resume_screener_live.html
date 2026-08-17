@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Resume Screener – Live Input</title>
+<!--<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>-->
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:#f0f0ff; color:#111; min-height:100vh; }
+
+/* TOP BAR */
+.topbar { background:linear-gradient(135deg,#4f46e5,#7c3aed); padding:0 28px; height:56px;
+  display:flex; align-items:center; gap:16px; position:sticky; top:0; z-index:100; }
+.logo { color:#fff; font-size:17px; font-weight:800; }
+.topbar-badge { background:rgba(255,255,255,0.18); color:#fff; font-size:11px;
+  font-weight:600; padding:4px 12px; border-radius:20px; }
+.topbar-right { margin-left:auto; display:flex; gap:10px; }
+
+/* TABS */
+.tabs { background:#fff; border-bottom:2px solid #e5e7eb; display:flex; padding:0 28px; }
+.tab { padding:13px 20px; cursor:pointer; font-size:13px; font-weight:600;
+  color:#6b7280; border-bottom:3px solid transparent; margin-bottom:-2px; transition:all .2s; }
+.tab.active { color:#4f46e5; border-bottom-color:#4f46e5; }
+
+/* LAYOUT */
+.layout { display:flex; min-height:calc(100vh - 96px); }
+.sidebar { width:290px; flex-shrink:0; background:#fff; border-right:1px solid #e5e7eb;
+  overflow-y:auto; padding:16px; }
+.main { flex:1; padding:24px; overflow-y:auto; }
+
+/* PAGES */
+.page { display:none; }
+.page.active { display:block; }
+
+/* FORM STYLES */
+.form-card { background:#fff; border-radius:14px; border:1px solid #e5e7eb;
+  padding:22px 24px; margin-bottom:16px; }
+.form-title { font-size:14px; font-weight:700; color:#374151;
+  text-transform:uppercase; letter-spacing:.5px; margin-bottom:16px;
+  padding-bottom:10px; border-bottom:2px solid #f3f4f6; }
+.form-row { display:grid; gap:12px; margin-bottom:14px; }
+.form-row.two { grid-template-columns:1fr 1fr; }
+.form-row.three { grid-template-columns:1fr 1fr 1fr; }
+label { font-size:11px; font-weight:600; color:#6b7280; display:block; margin-bottom:4px; }
+input, select, textarea {
+  width:100%; padding:9px 12px; border:1.5px solid #e5e7eb; border-radius:8px;
+  font-size:13px; font-family:inherit; outline:none; transition:border .2s;
+  background:#fafafa; color:#111; }
+input:focus, select:focus, textarea:focus { border-color:#7c3aed; background:#fff; }
+textarea { resize:vertical; min-height:80px; }
+
+/* SKILL CHECKBOXES */
+.skill-grid { display:flex; flex-wrap:wrap; gap:6px; }
+.skill-chip { padding:5px 11px; border-radius:20px; border:1.5px solid #e5e7eb;
+  font-size:11px; font-weight:600; cursor:pointer; transition:all .15s;
+  background:#fff; color:#6b7280; user-select:none; }
+.skill-chip.selected { background:#ede9fe; border-color:#7c3aed; color:#5b21b6; }
+
+/* SUBMIT BTN */
+.btn-submit { width:100%; padding:13px; background:linear-gradient(135deg,#4f46e5,#7c3aed);
+  color:#fff; border:none; border-radius:10px; font-size:14px; font-weight:700;
+  cursor:pointer; transition:opacity .2s; margin-top:6px; }
+.btn-submit:hover { opacity:.9; }
+.btn-clear { width:100%; padding:10px; background:#f9fafb; color:#6b7280;
+  border:1.5px solid #e5e7eb; border-radius:10px; font-size:13px; font-weight:600;
+  cursor:pointer; margin-top:8px; }
+
+/* RESULT SECTION */
+#resultSection { display:none; }
+.result-header { background:linear-gradient(135deg,#4f46e5,#7c3aed);
+  border-radius:14px; padding:22px 26px; color:#fff; margin-bottom:16px; }
+.result-name { font-size:22px; font-weight:900; }
+.result-score-big { font-size:46px; font-weight:900; }
+.result-tag { display:inline-block; padding:5px 14px; border-radius:20px;
+  font-size:12px; font-weight:700; background:rgba(255,255,255,.2); color:#fff;
+  margin-top:10px; }
+
+/* PANELS */
+.panel { background:#fff; border-radius:14px; border:1px solid #e5e7eb;
+  padding:18px 20px; margin-bottom:14px; }
+.panel-title { font-size:12px; font-weight:700; color:#374151;
+  text-transform:uppercase; letter-spacing:.5px; margin-bottom:12px; }
+.mini-bar { display:flex; align-items:center; gap:8px; margin-bottom:9px; }
+.mini-bar-label { font-size:12px; color:#4b5563; min-width:140px; }
+.mini-bar-bg { flex:1; height:8px; background:#f3f4f6; border-radius:4px; overflow:hidden; }
+.mini-bar-fill { height:100%; border-radius:4px; transition:width .7s ease; }
+.mini-bar-val { font-size:11px; font-weight:700; min-width:34px; text-align:right; }
+
+/* PILLS */
+.pill { display:inline-block; font-size:10px; font-weight:600;
+  padding:3px 9px; border-radius:20px; margin:2px; }
+
+/* SIDEBAR CARDS */
+.c-card { border:2px solid #e5e7eb; border-radius:12px; padding:11px 13px;
+  margin-bottom:8px; cursor:pointer; transition:all .2s; background:#fff; }
+.c-card:hover { border-color:#a78bfa; background:#faf5ff; }
+.c-card.active { border-color:#7c3aed; background:#f5f3ff; box-shadow:0 0 0 3px #ede9fe; }
+.c-name { font-weight:700; font-size:13px; }
+.c-meta { font-size:11px; color:#6b7280; margin-top:2px; }
+.c-score { font-size:18px; font-weight:900; }
+.c-tag-sm { font-size:10px; font-weight:600; padding:2px 8px; border-radius:20px;
+  display:inline-block; margin-top:5px; }
+
+/* STATS */
+.stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+.stat-card { border-radius:12px; padding:14px 16px; }
+.stat-num { font-size:26px; font-weight:900; }
+.stat-lbl { font-size:11px; color:#6b7280; margin-top:2px; }
+
+/* ALERT */
+.alert { padding:12px 16px; border-radius:10px; font-size:13px;
+  font-weight:600; margin-bottom:16px; display:none; }
+.alert.success { background:#d1fae5; color:#065f46; border:1px solid #6ee7b7; }
+.alert.error   { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+
+/* RECOMMENDATION BOX */
+.rec-box { border-radius:12px; padding:16px; margin-bottom:10px; }
+
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { padding:9px 12px; text-align:left; color:#6b7280; font-weight:600;
+  background:#f9fafb; border-bottom:1px solid #e5e7eb; }
+td { padding:9px 12px; border-bottom:1px solid #f3f4f6; }
+tr:nth-child(even) td { background:#fafafa; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">🔍 ResumeAI Screener</div>
+  <div class="topbar-badge" id="countBadge">0 candidates</div>
+  <div class="topbar-right">
+    <div class="topbar-badge">Data Scientist · TechCorp India</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active"  onclick="switchTab('submit')">📝 Submit Resume</div>
+  <div class="tab"         onclick="switchTab('dashboard')">📊 Dashboard</div>
+  <div class="tab"         onclick="switchTab('compare')">⚖️ All Candidates</div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:10px;
+      text-transform:uppercase;letter-spacing:.5px;">Submitted Candidates</div>
+    <div id="sidebarList">
+      <div style="text-align:center;color:#9ca3af;font-size:12px;margin-top:30px;line-height:1.6">
+        No candidates yet.<br>Fill the form →<br>to add your first one.
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ══════════════ SUBMIT PAGE ══════════════ -->
+    <div class="page active" id="page-submit">
+      <div class="alert" id="alertBox"></div>
+
+      <!-- Personal Info -->
+      <div class="form-card">
+        <div class="form-title">👤 Personal Information</div>
+        <div class="form-row two">
+          <div><label>Full Name *</label><input id="f-name" placeholder="e.g. Rahul Sharma" /></div>
+          <div><label>Email *</label><input id="f-email" type="email" placeholder="you@email.com"/></div>
+        </div>
+        <div class="form-row two">
+          <div><label>Phone</label><input id="f-phone" placeholder="+91 9876543210"/></div>
+          <div><label>LinkedIn / GitHub URL</label><input id="f-link" placeholder="github.com/username"/></div>
+        </div>
+      </div>
+
+      <!-- Education -->
+      <div class="form-card">
+        <div class="form-title">🎓 Education</div>
+        <div class="form-row three">
+          <div>
+            <label>Degree *</label>
+            <select id="f-degree">
+              <option value="">Select degree</option>
+              <option value="phd">PhD / Doctorate</option>
+              <option value="mtech">M.Tech / M.E / M.Sc</option>
+              <option value="mba">MBA / MCA</option>
+              <option value="btech">B.Tech / B.E / B.Sc</option>
+              <option value="bca">BCA / Diploma</option>
+            </select>
+          </div>
+          <div><label>Field of Study *</label><input id="f-field" placeholder="Computer Science, Data Science…"/></div>
+          <div><label>College / University</label><input id="f-college" placeholder="IIT, NIT, JNTUH…"/></div>
+        </div>
+        <div class="form-row two">
+          <div><label>Graduation Year</label><input id="f-year" type="number" placeholder="2024" min="2000" max="2030"/></div>
+          <div><label>CGPA / Percentage</label><input id="f-cgpa" placeholder="8.5 / 85%"/></div>
+        </div>
+      </div>
+
+      <!-- Experience -->
+      <div class="form-card">
+        <div class="form-title">💼 Work Experience</div>
+        <div class="form-row three">
+          <div><label>Years of Experience *</label>
+            <select id="f-exp">
+              <option value="0">Fresher (0 yr)</option>
+              <option value="0.5">6 months</option>
+              <option value="1">1 year</option>
+              <option value="1.5">1.5 years</option>
+              <option value="2">2 years</option>
+              <option value="3">3 years</option>
+              <option value="4">4 years</option>
+              <option value="5">5+ years</option>
+            </select>
+          </div>
+          <div><label>Current / Last Job Title</label><input id="f-jobtitle" placeholder="Data Scientist, SDE…"/></div>
+          <div><label>Company Name</label><input id="f-company" placeholder="TCS, Infosys, Startup…"/></div>
+        </div>
+        <div class="form-row">
+          <div><label>Work Summary (what you did)</label>
+            <textarea id="f-summary" placeholder="Briefly describe your work: built ML models, deployed APIs, data pipelines etc."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skills -->
+      <div class="form-card">
+        <div class="form-title">🛠️ Skills — Click all that apply</div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;color:#6b7280;margin-bottom:7px">PROGRAMMING</div>
+          <div class="skill-grid" id="skills-prog"></div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;color:#6b7280;margin-bottom:7px">ML / AI / NLP</div>
+          <div class="skill-grid" id="skills-ml"></div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;color:#6b7280;margin-bottom:7px">DATA & DATABASES</div>
+          <div class="skill-grid" id="skills-data"></div>
+        </div>
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;color:#6b7280;margin-bottom:7px">CLOUD & DEVOPS</div>
+          <div class="skill-grid" id="skills-cloud"></div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#6b7280;margin-bottom:7px">WEB & OTHER</div>
+          <div class="skill-grid" id="skills-web"></div>
+        </div>
+        <div style="margin-top:14px">
+          <label>Any other skills not listed above</label>
+          <input id="f-extra-skills" placeholder="e.g. matlab, julia, elasticsearch…"/>
+        </div>
+      </div>
+
+      <!-- Projects -->
+      <div class="form-card">
+        <div class="form-title">🚀 Projects & Certifications</div>
+        <div class="form-row">
+          <div><label>Projects (one per line)</label>
+            <textarea id="f-projects" placeholder="Resume Screening System – Python, spaCy, TF-IDF&#10;Fake News Detector – BERT, Flask&#10;Customer Churn – XGBoost, SHAP"></textarea>
+          </div>
+        </div>
+        <div class="form-row">
+          <div><label>Certifications (one per line)</label>
+            <textarea id="f-certs" placeholder="AWS Certified ML Specialty&#10;Google Data Engineer&#10;Coursera ML Specialization"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-submit" onclick="submitResume()">⚡ Screen My Resume Now</button>
+      <button class="btn-clear" onclick="clearForm()">🗑 Clear Form</button>
+
+      <!-- RESULT -->
+      <div id="resultSection" style="margin-top:24px">
+        <div class="result-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:11px;opacity:.7;margin-bottom:4px">SCREENING RESULT</div>
+              <div class="result-name" id="res-name"></div>
+              <div style="font-size:12px;opacity:.8;margin-top:3px" id="res-edu"></div>
+            </div>
+            <div style="text-align:center">
+              <div class="result-score-big" id="res-score"></div>
+              <div style="font-size:10px;opacity:.7">/ 100 points</div>
+            </div>
+          </div>
+          <div id="res-tag" class="result-tag"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px">
+          <div class="panel">
+            <div class="panel-title">Score Breakdown</div>
+            <div id="res-scores"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Score Radar</div>
+            <canvas id="resultRadar" height="200"></canvas>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px">
+          <div class="panel" style="background:#f0fdf4;border-color:#bbf7d0">
+            <div class="panel-title" style="color:#166534">✅ Your Matched Skills</div>
+            <div id="res-matched"></div>
+          </div>
+          <div class="panel" style="background:#fff7ed;border-color:#fed7aa">
+            <div class="panel-title" style="color:#9a3412">❌ Skills You're Missing</div>
+            <div id="res-missing"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="res-rec-box">
+          <div class="panel-title">💡 Personalised Recommendation</div>
+          <div id="res-rec-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ DASHBOARD PAGE ══════════════ -->
+    <div class="page" id="page-dashboard">
+      <div id="dash-empty" style="text-align:center;color:#9ca3af;margin-top:80px;font-size:14px">
+        No data yet — submit at least one resume to see the dashboard.
+      </div>
+      <div id="dash-content" style="display:none">
+        <div class="stats-row" id="dashStats"></div>
+        <div class="panel">
+          <div class="panel-title">Final Score — All Candidates</div>
+          <canvas id="dashBar" height="90"></canvas>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="panel">
+            <div class="panel-title">Recommendation Split</div>
+            <div style="max-width:220px;margin:auto"><canvas id="dashDoughnut"></canvas></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title">Average Score per Component</div>
+            <canvas id="dashAvg" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ ALL CANDIDATES PAGE ══════════════ -->
+    <div class="page" id="page-compare">
+      <div id="compare-empty" style="text-align:center;color:#9ca3af;margin-top:80px;font-size:14px">
+        Submit resumes to see the ranking table.
+      </div>
+      <div id="compare-content" style="display:none">
+        <div class="panel">
+          <div class="panel-title">Full Candidate Ranking Table</div>
+          <div style="overflow-x:auto"><table id="rankTable"></table></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+// ══════════════════════════════════════════════
+//  JOB DESCRIPTION REQUIREMENTS
+// ══════════════════════════════════════════════
+const JD = {
+  required: ["python","machine learning","scikit-learn","tensorflow","nlp","sql","data visualization","git"],
+  preferred: ["deep learning","aws","docker","bert","spark","fastapi","tableau","pytorch","keras"],
+  minExp: 2,
+  eduLevel: "btech"
+};
+
+const EDU_SCORE = { phd:1.0, mtech:1.0, mba:0.95, btech:0.9, bca:0.75, "":0.5 };
+
+const SKILL_GROUPS = {
+  "skills-prog":  ["python","java","c++","javascript","typescript","r","scala","kotlin","go","php"],
+  "skills-ml":    ["machine learning","deep learning","tensorflow","pytorch","keras","scikit-learn","nlp","bert","hugging face","xgboost","computer vision","opencv"],
+  "skills-data":  ["sql","mysql","postgresql","mongodb","spark","kafka","airflow","pandas","numpy","tableau","power bi","data visualization","etl"],
+  "skills-cloud": ["aws","azure","gcp","docker","kubernetes","git","github","ci/cd","linux","terraform"],
+  "skills-web":   ["flask","fastapi","django","react","node.js","rest api","html","css","spring boot"]
+};
+
+const WEIGHTS = [
+  { label:"Skill Match",    key:"skill",      w:.35, color:"#10b981" },
+  { label:"TF-IDF / Text",  key:"tfidf",      w:.25, color:"#6366f1" },
+  { label:"Experience",     key:"experience", w:.20, color:"#f59e0b" },
+  { label:"Education",      key:"education",  w:.12, color:"#8b5cf6" },
+  { label:"Projects/Certs", key:"extras",     w:.08, color:"#ec4899" },
+];
+
+const TAG_STYLE = {
+  "🟢 STRONGLY RECOMMENDED": { bg:"#d1fae5", color:"#065f46", bar:"#10b981" },
+  "🟡 RECOMMENDED":          { bg:"#fef9c3", color:"#854d0e", bar:"#eab308" },
+  "🟠 MAYBE – REVIEW":       { bg:"#ffedd5", color:"#9a3412", bar:"#f97316" },
+  "🔴 NOT RECOMMENDED":      { bg:"#fee2e2", color:"#991b1b", bar:"#ef4444" },
+};
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let candidates = [];
+let dashBarChart, dashDoughnutChart, dashAvgChart, radarChart;
+
+// ══════════════════════════════════════════════
+//  INIT — Render skill chips
+// ══════════════════════════════════════════════
+window.onload = () => {
+  Object.entries(SKILL_GROUPS).forEach(([gridId, skills]) => {
+    const el = document.getElementById(gridId);
+    skills.forEach(skill => {
+      const chip = document.createElement("div");
+      chip.className = "skill-chip";
+      chip.textContent = skill;
+      chip.onclick = () => chip.classList.toggle("selected");
+      el.appendChild(chip);
+    });
+  });
+};
+
+// ══════════════════════════════════════════════
+//  GET SELECTED SKILLS
+// ══════════════════════════════════════════════
+function getSelectedSkills() {
+  const selected = [...document.querySelectorAll(".skill-chip.selected")].map(c => c.textContent);
+  const extra = document.getElementById("f-extra-skills").value
+    .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  return [...new Set([...selected, ...extra])];
+}
+
+// ══════════════════════════════════════════════
+//  SCORING ENGINE
+// ══════════════════════════════════════════════
+function scoreCandidate(data) {
+  const skills = data.skills.map(s => s.toLowerCase());
+  const allJD = [...JD.required, ...JD.preferred];
+
+  // Skill score
+  const matched = skills.filter(s => allJD.includes(s));
+  const missing = allJD.filter(s => !skills.includes(s));
+  const reqMatched = skills.filter(s => JD.required.includes(s));
+  const prefMatched = skills.filter(s => JD.preferred.includes(s));
+  const skillScore = Math.min(
+    (reqMatched.length / JD.required.length) * 0.7 +
+    (prefMatched.length / JD.preferred.length) * 0.3, 1.0
+  );
+
+  // TF-IDF approximation — keyword overlap with summary text
+  const summary = (data.summary + " " + data.projects + " " + skills.join(" ")).toLowerCase();
+  const jdKeywords = [...JD.required, ...JD.preferred, "data", "model", "pipeline",
+    "analysis","python","neural","classification","regression","nlp","bert"];
+  const kMatched = jdKeywords.filter(kw => summary.includes(kw));
+  const tfidfScore = Math.min(kMatched.length / jdKeywords.length, 1.0);
+
+  // Experience score
+  const exp = parseFloat(data.exp);
+  const expScore = JD.minExp === 0 ? 0.5 + Math.min(exp * 0.1, 0.5)
+    : Math.min(exp / JD.minExp, 1.0);
+
+  // Education score
+  const eduScore = EDU_SCORE[data.degree] || 0.5;
+
+  // Extras: projects + certifications
+  const projCount = data.projects.split("\n").filter(Boolean).length;
+  const certCount = data.certs.split("\n").filter(Boolean).length;
+  const extrasScore = Math.min((projCount * 0.15 + certCount * 0.2), 1.0);
+
+  // Final weighted score
+  const final =
+    skillScore   * WEIGHTS[0].w +
+    tfidfScore   * WEIGHTS[1].w +
+    expScore     * WEIGHTS[2].w +
+    eduScore     * WEIGHTS[3].w +
+    extrasScore  * WEIGHTS[4].w;
+
+  const gap = ((missing.length / allJD.length) * 100).toFixed(1);
+
+  let tag;
+  if (final >= 0.70 && parseFloat(gap) <= 25) tag = "🟢 STRONGLY RECOMMENDED";
+  else if (final >= 0.55 && parseFloat(gap) <= 45) tag = "🟡 RECOMMENDED";
+  else if (final >= 0.38) tag = "🟠 MAYBE – REVIEW";
+  else tag = "🔴 NOT RECOMMENDED";
+
+  return { skillScore, tfidfScore, expScore, eduScore, extrasScore,
+    final, matched, missing, gap, tag };
+}
+
+// ══════════════════════════════════════════════
+//  SUBMIT
+// ══════════════════════════════════════════════
+function submitResume() {
+  hideAlert();
+  const name   = document.getElementById("f-name").value.trim();
+  const email  = document.getElementById("f-email").value.trim();
+  const degree = document.getElementById("f-degree").value;
+  const field  = document.getElementById("f-field").value.trim();
+
+  if (!name || !email || !degree || !field) {
+    showAlert("Please fill in Name, Email, Degree and Field of Study.", "error");
+    return;
+  }
+
+  const data = {
+    name, email,
+    phone:   document.getElementById("f-phone").value.trim(),
+    degree,
+    field,
+    college: document.getElementById("f-college").value.trim(),
+    year:    document.getElementById("f-year").value.trim(),
+    cgpa:    document.getElementById("f-cgpa").value.trim(),
+    exp:     document.getElementById("f-exp").value,
+    jobtitle:document.getElementById("f-jobtitle").value.trim(),
+    company: document.getElementById("f-company").value.trim(),
+    summary: document.getElementById("f-summary").value.trim(),
+    skills:  getSelectedSkills(),
+    projects:document.getElementById("f-projects").value.trim(),
+    certs:   document.getElementById("f-certs").value.trim(),
+  };
+
+  const result = scoreCandidate(data);
+  const candidate = { ...data, ...result, id: "C"+(candidates.length+1).toString().padStart(3,"0"), rank: candidates.length+1 };
+  candidates.push(candidate);
+
+  // Re-rank all
+  candidates.sort((a,b) => b.final - a.final);
+  candidates.forEach((c,i) => c.rank = i+1);
+
+  showResult(candidate);
+  updateSidebar();
+  updateDashboard();
+  updateCompareTable();
+  document.getElementById("countBadge").textContent = `${candidates.length} candidate${candidates.length!==1?"s":""}`;
+  showAlert(`✅ ${name}'s resume scored successfully! Final Score: ${Math.round(candidate.final*100)}%`, "success");
+  window.scrollTo({ top: document.getElementById("resultSection").offsetTop - 80, behavior:"smooth" });
+}
+
+// ══════════════════════════════════════════════
+//  SHOW RESULT
+// ══════════════════════════════════════════════
+function showResult(c) {
+  const pct = Math.round(c.final * 100);
+  const ts = TAG_STYLE[c.tag];
+
+  document.getElementById("res-name").textContent = c.name;
+  document.getElementById("res-edu").textContent = `${c.field} · ${c.college || "N/A"} · ${c.year || ""}`;
+  document.getElementById("res-score").textContent = pct;
+  const tagEl = document.getElementById("res-tag");
+  tagEl.textContent = c.tag;
+
+  // Score breakdown
+  document.getElementById("res-scores").innerHTML = WEIGHTS.map(w => `
+    <div class="mini-bar">
+      <div class="mini-bar-label">${w.label}</div>
+      <div class="mini-bar-bg">
+        <div class="mini-bar-fill" style="width:${c[w.key]*100}%;background:${w.color}"></div>
+      </div>
+      <div class="mini-bar-val" style="color:${w.color}">${Math.round(c[w.key]*100)}%</div>
+    </div>`).join("");
+
+  // Matched / missing
+  document.getElementById("res-matched").innerHTML = c.matched.length
+    ? c.matched.map(s=>`<span class="pill" style="background:#dcfce7;color:#166534">${s}</span>`).join("")
+    : `<span style="font-size:12px;color:#9ca3af">No matching skills found.</span>`;
+  document.getElementById("res-missing").innerHTML = c.missing.length
+    ? c.missing.map(s=>`<span class="pill" style="background:#ffedd5;color:#9a3412">${s}</span>`).join("")
+    : `<span style="font-size:12px;color:#166534">🎉 No skill gaps!</span>`;
+
+  // Recommendation text
+  const tips = buildRecommendation(c);
+  document.getElementById("res-rec-text").innerHTML = tips;
+  document.getElementById("res-rec-box").style.background = ts.bg;
+  document.getElementById("res-rec-box").style.borderColor = ts.bar;
+
+  // Radar
+  if (radarChart) radarChart.destroy();
+  const rctx = document.getElementById("resultRadar");
+  radarChart = new Chart(rctx, {
+    type:"radar",
+    data:{
+      labels: WEIGHTS.map(w => w.label.split(" ")[0]),
+      datasets:[{
+        label: c.name,
+        data: WEIGHTS.map(w => Math.round(c[w.key]*100)),
+        backgroundColor:"rgba(124,58,237,.15)",
+        borderColor:"#7c3aed", borderWidth:2,
+        pointBackgroundColor:"#7c3aed", pointRadius:4
+      }]
+    },
+    options:{
+      scales:{ r:{ min:0, max:100, ticks:{ stepSize:25, font:{size:9} },
+        grid:{color:"#e5e7eb"}, pointLabels:{font:{size:10}} } },
+      plugins:{ legend:{ display:false } }
+    }
+  });
+
+  document.getElementById("resultSection").style.display = "block";
+}
+
+function buildRecommendation(c) {
+  const pct = Math.round(c.final*100);
+  const ts = TAG_STYLE[c.tag];
+  let lines = [`<div style="font-size:13px;font-weight:700;color:${ts.color};margin-bottom:8px">${c.tag} — Score: ${pct}/100</div>`];
+
+  if (c.tag.includes("STRONGLY")) {
+    lines.push(`<p style="font-size:13px;color:#065f46;margin-bottom:8px">🎉 Excellent profile! You are a strong fit for the Data Scientist role.</p>`);
+  } else if (c.tag.includes("RECOMMENDED")) {
+    lines.push(`<p style="font-size:13px;color:#854d0e;margin-bottom:8px">👍 Good profile. A few improvements will make you a top candidate.</p>`);
+  } else if (c.tag.includes("MAYBE")) {
+    lines.push(`<p style="font-size:13px;color:#9a3412;margin-bottom:8px">⚡ Moderate fit. Focus on the missing skills to improve your chances.</p>`);
+  } else {
+    lines.push(`<p style="font-size:13px;color:#991b1b;margin-bottom:8px">📚 Keep building your skills. You need more preparation for this role.</p>`);
+  }
+
+  if (c.missing.length > 0) {
+    lines.push(`<div style="font-size:12px;color:#374151;margin-top:6px"><strong>🔧 Top skills to learn:</strong> ${c.missing.slice(0,5).map(s=>`<span class="pill" style="background:#ede9fe;color:#5b21b6">${s}</span>`).join("")}</div>`);
+  }
+  if (parseFloat(c.exp) < JD.minExp) {
+    lines.push(`<div style="font-size:12px;color:#374151;margin-top:6px">⏱️ The role requires ${JD.minExp}+ years. Add internships, freelance, or personal projects to strengthen experience.</div>`);
+  }
+  const projCount = c.projects.split("\n").filter(Boolean).length;
+  if (projCount < 2) {
+    lines.push(`<div style="font-size:12px;color:#374151;margin-top:6px">🚀 Build at least 2–3 strong ML/NLP projects and push them to GitHub to stand out.</div>`);
+  }
+  return lines.join("");
+}
+
+// ══════════════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════════════
+function updateSidebar() {
+  const list = document.getElementById("sidebarList");
+  if (!candidates.length) {
+    list.innerHTML = `<div style="text-align:center;color:#9ca3af;font-size:12px;margin-top:30px">No candidates yet.</div>`;
+    return;
+  }
+  list.innerHTML = candidates.map(c => {
+    const ts = TAG_STYLE[c.tag];
+    return `<div class="c-card" onclick="showCandidateResult('${c.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="c-name">#${c.rank} ${c.name}</div>
+          <div class="c-meta">${c.exp}yr · ${c.field}</div>
+        </div>
+        <div class="c-score" style="color:${ts.bar}">${Math.round(c.final*100)}%</div>
+      </div>
+      <div><span class="c-tag-sm" style="background:${ts.bg};color:${ts.color}">${c.tag}</span></div>
+    </div>`;
+  }).join("");
+}
+
+function showCandidateResult(id) {
+  const c = candidates.find(x => x.id===id);
+  if (!c) return;
+  switchTab("submit");
+  showResult(c);
+  window.scrollTo({ top: document.getElementById("resultSection").offsetTop - 80, behavior:"smooth" });
+}
+
+// ══════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════
+function updateDashboard() {
+  if (!candidates.length) return;
+  document.getElementById("dash-empty").style.display = "none";
+  document.getElementById("dash-content").style.display = "block";
+
+  const strong = candidates.filter(c=>c.tag.includes("STRONGLY")).length;
+  const rec    = candidates.filter(c=>c.tag==="🟡 RECOMMENDED").length;
+  const maybe  = candidates.filter(c=>c.tag.includes("MAYBE")).length;
+  const no     = candidates.filter(c=>c.tag.includes("NOT")).length;
+  const avgScore = Math.round(candidates.reduce((s,c)=>s+c.final,0)/candidates.length*100);
+
+  document.getElementById("dashStats").innerHTML = `
+    <div class="stat-card" style="background:#ede9fe"><div class="stat-num" style="color:#4f46e5">${candidates.length}</div><div class="stat-lbl">Total Applicants</div></div>
+    <div class="stat-card" style="background:#d1fae5"><div class="stat-num" style="color:#059669">${strong}</div><div class="stat-lbl">Strongly Recommended</div></div>
+    <div class="stat-card" style="background:#fef9c3"><div class="stat-num" style="color:#d97706">${rec+maybe}</div><div class="stat-lbl">Recommended/Maybe</div></div>
+    <div class="stat-card" style="background:#f0f9ff"><div class="stat-num" style="color:#0369a1">${avgScore}%</div><div class="stat-lbl">Average Score</div></div>`;
+
+  // Bar chart
+  if (dashBarChart) dashBarChart.destroy();
+  dashBarChart = new Chart(document.getElementById("dashBar"), {
+    type:"bar",
+    data:{
+      labels: candidates.map(c => c.name.split(" ")[0]),
+      datasets:[{
+        label:"Score (%)",
+        data: candidates.map(c => Math.round(c.final*100)),
+        backgroundColor: candidates.map(c => TAG_STYLE[c.tag].bar),
+        borderRadius:6
+      }]
+    },
+    options:{ responsive:true,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: ctx=>`${ctx.raw}% — ${candidates[ctx.dataIndex].tag}` } } },
+      scales:{ y:{min:0,max:100,ticks:{callback:v=>v+"%"},grid:{color:"#f3f4f6"}}, x:{grid:{display:false}} }
+    }
+  });
+
+  // Doughnut
+  if (dashDoughnutChart) dashDoughnutChart.destroy();
+  dashDoughnutChart = new Chart(document.getElementById("dashDoughnut"), {
+    type:"doughnut",
+    data:{
+      labels:["Strongly Rec","Recommended","Maybe","Not Rec"],
+      datasets:[{ data:[strong,rec,maybe,no],
+        backgroundColor:["#10b981","#eab308","#f97316","#ef4444"],
+        borderWidth:2, borderColor:"#fff" }]
+    },
+    options:{ plugins:{ legend:{ position:"bottom", labels:{ font:{size:11}, padding:10 } } }, cutout:"60%" }
+  });
+
+  // Avg component bar
+  if (dashAvgChart) dashAvgChart.destroy();
+  const avgs = WEIGHTS.map(w => Math.round(candidates.reduce((s,c)=>s+c[w.key],0)/candidates.length*100));
+  dashAvgChart = new Chart(document.getElementById("dashAvg"), {
+    type:"bar",
+    data:{
+      labels: WEIGHTS.map(w=>w.label),
+      datasets:[{ label:"Avg %", data:avgs,
+        backgroundColor: WEIGHTS.map(w=>w.color), borderRadius:5 }]
+    },
+    options:{ indexAxis:"y", responsive:true,
+      plugins:{ legend:{display:false} },
+      scales:{ x:{min:0,max:100,ticks:{callback:v=>v+"%"},grid:{color:"#f3f4f6"}}, y:{grid:{display:false}} }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+//  COMPARE TABLE
+// ══════════════════════════════════════════════
+function updateCompareTable() {
+  if (!candidates.length) return;
+  document.getElementById("compare-empty").style.display = "none";
+  document.getElementById("compare-content").style.display = "block";
+
+  const table = document.getElementById("rankTable");
+  table.innerHTML = `
+    <thead><tr>
+      <th>Rank</th><th>Name</th><th>Score</th><th>Skill</th>
+      <th>Experience</th><th>Education</th><th>Gap%</th><th>Recommendation</th>
+    </tr></thead>
+    <tbody>
+      ${candidates.map(c => {
+        const ts = TAG_STYLE[c.tag];
+        return `<tr>
+          <td><strong>#${c.rank}</strong></td>
+          <td><strong>${c.name}</strong><br><span style="font-size:10px;color:#6b7280">${c.field} · ${c.exp}yr</span></td>
+          <td><strong style="font-size:16px;color:${ts.bar}">${Math.round(c.final*100)}%</strong></td>
+          <td>${Math.round(c.skillScore*100)}%</td>
+          <td>${Math.round(c.expScore*100)}%</td>
+          <td>${Math.round(c.eduScore*100)}%</td>
+          <td>${c.gap}%</td>
+          <td><span class="pill" style="background:${ts.bg};color:${ts.color}">${c.tag}</span></td>
+        </tr>`;
+      }).join("")}
+    </tbody>`;
+}
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  document.querySelectorAll(".tab").forEach((t,i)=>{
+    t.classList.toggle("active",["submit","dashboard","compare"][i]===name);
+  });
+}
+
+function showAlert(msg, type) {
+  const el = document.getElementById("alertBox");
+  el.textContent = msg; el.className = `alert ${type}`; el.style.display = "block";
+  setTimeout(() => el.style.display="none", 5000);
+}
+function hideAlert() { document.getElementById("alertBox").style.display="none"; }
+
+function clearForm() {
+  ["f-name","f-email","f-phone","f-link","f-field","f-college",
+   "f-year","f-cgpa","f-jobtitle","f-company","f-summary",
+   "f-projects","f-certs","f-extra-skills"].forEach(id=>{
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("f-degree").value = "";
+  document.getElementById("f-exp").value = "0";
+  document.querySelectorAll(".skill-chip.selected").forEach(c=>c.classList.remove("selected"));
+  document.getElementById("resultSection").style.display = "none";
+  hideAlert();
+}
+</script>
+</body>
+</html>

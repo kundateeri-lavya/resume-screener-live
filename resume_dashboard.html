@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Resume Screening Dashboard</title>
+<!--<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>-->
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',sans-serif; background:#f0f0ff; color:#111; }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background:linear-gradient(135deg,#4f46e5,#7c3aed);
+    padding:0 28px; height:56px;
+    display:flex; align-items:center; gap:20px;
+  }
+  .topbar-logo { color:#fff; font-size:18px; font-weight:800; letter-spacing:-0.5px; }
+  .topbar-subtitle { color:rgba(255,255,255,0.7); font-size:12px; }
+  .topbar-right { margin-left:auto; color:#fff; font-size:12px; font-weight:600;
+    background:rgba(255,255,255,0.15); padding:5px 14px; border-radius:20px; }
+
+  /* ── TABS ── */
+  .tabs { display:flex; gap:0; background:#fff; border-bottom:2px solid #e5e7eb;
+    padding:0 28px; }
+  .tab { padding:14px 22px; cursor:pointer; font-size:13px; font-weight:600;
+    color:#6b7280; border-bottom:3px solid transparent; margin-bottom:-2px;
+    transition:all 0.2s; }
+  .tab.active { color:#4f46e5; border-bottom-color:#4f46e5; }
+  .tab:hover { color:#4f46e5; }
+
+  /* ── LAYOUT ── */
+  .body { display:flex; min-height:calc(100vh - 96px); }
+  .sidebar { width:270px; flex-shrink:0; background:#fff;
+    border-right:1px solid #e5e7eb; padding:16px; overflow-y:auto; }
+  .main { flex:1; padding:24px; overflow-y:auto; }
+
+  /* ── JD CARD ── */
+  .jd-card { background:linear-gradient(135deg,#ede9fe,#ddd6fe);
+    border-radius:12px; padding:14px; margin-bottom:14px; }
+  .jd-title { font-size:14px; font-weight:800; color:#4f46e5; }
+  .jd-sub { font-size:11px; color:#7c3aed; margin-top:3px; }
+  .jd-skills { margin-top:8px; display:flex; flex-wrap:wrap; gap:4px; }
+
+  /* ── SEARCH ── */
+  .search-box { width:100%; padding:8px 12px; border:1px solid #e5e7eb;
+    border-radius:8px; font-size:12px; outline:none; background:#f9fafb;
+    margin-bottom:10px; }
+  .filter-btns { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:14px; }
+  .filter-btn { border:1px solid #e5e7eb; border-radius:20px; padding:4px 12px;
+    font-size:11px; cursor:pointer; font-weight:600; color:#6b7280;
+    background:#fff; transition:all 0.15s; }
+  .filter-btn.active { background:#4f46e5; color:#fff; border-color:#4f46e5; }
+
+  /* ── CANDIDATE CARD ── */
+  .c-card { border:2px solid #e5e7eb; border-radius:12px; padding:12px 14px;
+    margin-bottom:8px; cursor:pointer; transition:all 0.2s; background:#fff; }
+  .c-card:hover { border-color:#a78bfa; background:#faf5ff; }
+  .c-card.selected { border-color:#7c3aed; background:#f5f3ff;
+    box-shadow:0 0 0 3px #ede9fe; }
+  .c-card-top { display:flex; align-items:center; gap:10px; }
+  .c-avatar { width:36px; height:36px; border-radius:50%;
+    background:linear-gradient(135deg,#7c3aed,#4f46e5);
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:700; font-size:13px; flex-shrink:0; }
+  .c-name { font-weight:700; font-size:13px; color:#111; }
+  .c-meta { font-size:11px; color:#6b7280; }
+  .c-score-ring { position:relative; width:48px; height:48px; flex-shrink:0; }
+  .c-score-ring svg { transform:rotate(-90deg); }
+  .c-score-text { position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; font-size:10px; font-weight:800; }
+  .c-tag { display:inline-block; font-size:10px; font-weight:600;
+    padding:3px 9px; border-radius:20px; margin-top:7px; }
+  .mini-bar-wrap { margin-top:7px; display:flex; align-items:center; gap:6px; }
+  .mini-bar-bg { flex:1; height:5px; background:#f3f4f6; border-radius:4px; overflow:hidden; }
+  .mini-bar-fill { height:100%; border-radius:4px; transition:width 0.5s; }
+  .mini-bar-label { font-size:10px; color:#9ca3af; min-width:28px; }
+
+  /* ── SECTION PANELS ── */
+  .panel { background:#fff; border-radius:14px; border:1px solid #e5e7eb;
+    padding:18px 20px; margin-bottom:16px; }
+  .panel-title { font-size:12px; font-weight:700; color:#374151;
+    text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; }
+
+  /* ── STAT CARDS ── */
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+  .stat-card { border-radius:12px; padding:16px; }
+  .stat-num { font-size:28px; font-weight:900; }
+  .stat-lbl { font-size:11px; color:#6b7280; margin-top:3px; }
+
+  /* ── DETAIL HEADER ── */
+  .detail-header { background:linear-gradient(135deg,#4f46e5,#7c3aed);
+    border-radius:14px; padding:22px 24px; margin-bottom:16px; color:#fff; }
+  .detail-name { font-size:22px; font-weight:900; letter-spacing:-0.5px; }
+  .detail-edu { font-size:12px; opacity:0.85; margin-top:4px; }
+  .detail-big-score { font-size:38px; font-weight:900; text-align:center; }
+  .detail-score-label { font-size:10px; opacity:0.75; text-align:center; }
+  .detail-header-row { display:flex; justify-content:space-between; align-items:flex-start; }
+
+  /* ── SCORE ROWS ── */
+  .score-row { margin-bottom:10px; }
+  .score-row-top { display:flex; justify-content:space-between;
+    font-size:12px; margin-bottom:3px; }
+  .score-row-label { color:#4b5563; }
+  .score-row-val { font-weight:700; }
+
+  /* ── SKILL PILLS ── */
+  .pill { display:inline-block; font-size:10px; font-weight:600;
+    padding:3px 8px; border-radius:20px; margin:2px; }
+
+  /* ── CANVAS CHARTS ── */
+  .chart-wrap { position:relative; }
+
+  /* ── PAGE VISIBILITY ── */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* ── TABLE ── */
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { padding:9px 12px; text-align:left; color:#6b7280; font-weight:600;
+    background:#f9fafb; border-bottom:1px solid #e5e7eb; }
+  td { padding:9px 12px; border-bottom:1px solid #f3f4f6; color:#111; }
+  tr:nth-child(even) td { background:#fafafa; }
+
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+
+<!-- ───────────────────────── TOP BAR ───────────────────────── -->
+<div class="topbar">
+  <div class="topbar-logo">🔍 ResumeAI</div>
+  <div class="topbar-subtitle">Candidate Screening System</div>
+  <div class="topbar-right">TechCorp India · Data Scientist</div>
+</div>
+
+<!-- ───────────────────────── TABS ───────────────────────── -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('overview')">📊 Overview</div>
+  <div class="tab" onclick="switchTab('candidates')">👤 Candidates</div>
+  <div class="tab" onclick="switchTab('compare')">⚖️ Compare</div>
+</div>
+
+<!-- ───────────────────────── BODY ───────────────────────── -->
+<div class="body">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="jd-card">
+      <div class="jd-title">Data Scientist</div>
+      <div class="jd-sub">TechCorp India · Hyderabad · 2+ yrs</div>
+      <div class="jd-skills" id="jd-skills"></div>
+    </div>
+    <input class="search-box" id="searchBox" placeholder="🔍 Search candidate..." oninput="filterCards()"/>
+    <div class="filter-btns">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('green',this)">✅ Strong</button>
+      <button class="filter-btn" onclick="setFilter('yellow',this)">⚡ Maybe</button>
+      <button class="filter-btn" onclick="setFilter('red',this)">❌ No</button>
+    </div>
+    <div id="cardList"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- OVERVIEW PAGE -->
+    <div class="page active" id="page-overview">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="panel">
+        <div class="panel-title">Final Score — All Candidates</div>
+        <div class="chart-wrap"><canvas id="barChart" height="100"></canvas></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="panel">
+          <div class="panel-title">Recommendation Distribution</div>
+          <div class="chart-wrap" style="max-width:260px;margin:auto">
+            <canvas id="doughnutChart"></canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Scoring Model Weights</div>
+          <div id="weightBars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANDIDATES PAGE -->
+    <div class="page" id="page-candidates">
+      <div id="detailPanel">
+        <div style="text-align:center;color:#9ca3af;margin-top:80px;font-size:14px;">
+          ← Select a candidate from the left panel
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPARE PAGE -->
+    <div class="page" id="page-compare">
+      <div class="panel">
+        <div class="panel-title">Score Component Comparison — Top 5 Candidates</div>
+        <canvas id="compareChart" height="120"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Candidate Comparison Table</div>
+        <div style="overflow-x:auto"><table id="compareTable"></table></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════
+const JD = {
+  title:"Data Scientist", company:"TechCorp India",
+  required:["python","machine learning","scikit-learn","tensorflow","nlp","sql","data visualization","git"],
+  preferred:["deep learning","aws","docker","bert","spark","fastapi","tableau"]
+};
+
+const CANDIDATES = [
+  { id:"C001",name:"Rahul Mehta",exp:5,edu:"M.Tech – IIT Bombay",
+    matched:["python","tensorflow","scikit-learn","nlp","sql","deep learning","aws","docker","bert","spark","tableau","git","machine learning","data visualization"],
+    missing:["fastapi"],
+    tfidf:0.782,skill:0.934,experience:1.0,education:1.0,keyword:0.88,final:0.847,gap:6.7,
+    certs:["AWS ML Specialty","Google Data Engineer","TF Developer"],
+    projects:["Fraud Detection (Kafka+Spark)","BERT Financial NLP","Real-time ML Pipeline"],
+    tag:"🟢 STRONGLY RECOMMENDED" },
+  { id:"C002",name:"Arjun Sharma",exp:3,edu:"B.Tech – JNTU Hyderabad",
+    matched:["python","tensorflow","scikit-learn","nlp","sql","aws","docker","bert","git","machine learning","data visualization"],
+    missing:["spark","fastapi","tableau"],
+    tfidf:0.731,skill:0.876,experience:1.0,education:0.9,keyword:0.81,final:0.784,gap:13.3,
+    certs:["AWS ML Specialty","TF Developer"],
+    projects:["NLP Sentiment (94% acc)","Recommendation Engine","Churn Prediction + SHAP"],
+    tag:"🟢 STRONGLY RECOMMENDED" },
+  { id:"C003",name:"Ananya Singh",exp:3,edu:"B.Tech – BITS Pilani",
+    matched:["python","tensorflow","scikit-learn","nlp","bert","git","machine learning","deep learning","aws","docker"],
+    missing:["sql","tableau","spark","fastapi","data visualization"],
+    tfidf:0.668,skill:0.823,experience:1.0,education:0.9,keyword:0.74,final:0.712,gap:20.0,
+    certs:["Deep Learning Spec","NPTEL Computer Vision"],
+    projects:["YOLO Object Detection (mAP 0.94)","OCR Pipeline with BERT","Edge AI – Jetson Nano"],
+    tag:"🟢 STRONGLY RECOMMENDED" },
+  { id:"C004",name:"Lavanya Rao",exp:0.3,edu:"B.Tech – Avanthi Institute",
+    matched:["python","tensorflow","scikit-learn","nlp","sql","git","machine learning","data visualization","bert"],
+    missing:["aws","docker","spark","fastapi","tableau","deep learning"],
+    tfidf:0.589,skill:0.743,experience:0.25,education:0.9,keyword:0.69,final:0.634,gap:26.7,
+    certs:["ML Specialization – Coursera","NPTEL Python for Data Science"],
+    projects:["Fake News Detector (92%)","Resume Screening System","Image Classification CNN (89%)"],
+    tag:"🟡 RECOMMENDED" },
+  { id:"C005",name:"Divya Patel",exp:4,edu:"B.Tech IT – Mumbai Univ",
+    matched:["python","sql","aws","docker","spark","git","machine learning","data visualization","tableau"],
+    missing:["tensorflow","nlp","bert","fastapi","scikit-learn","deep learning"],
+    tfidf:0.601,skill:0.712,experience:1.0,education:0.9,keyword:0.65,final:0.621,gap:26.7,
+    certs:["AWS Data Analytics","GCP Data Engineer"],
+    projects:["ETL 10TB/day (Spark+Airflow)","ML Feature Store on AWS","Data Quality Monitoring"],
+    tag:"🟡 RECOMMENDED" },
+  { id:"C006",name:"Mohammed Ali",exp:1.5,edu:"M.Sc Statistics – HCU",
+    matched:["python","scikit-learn","nlp","sql","machine learning","data visualization","git"],
+    missing:["tensorflow","aws","docker","bert","spark","fastapi","deep learning","tableau"],
+    tfidf:0.512,skill:0.631,experience:0.75,education:0.9,keyword:0.55,final:0.543,gap:33.3,
+    certs:[],
+    projects:["Text Classification (TF-IDF)","A/B Testing Framework","Plotly Dashboard"],
+    tag:"🟡 RECOMMENDED" },
+  { id:"C007",name:"Priya Nair",exp:0,edu:"B.Tech CSE – Anna Univ",
+    matched:["python","scikit-learn","nlp","sql","machine learning","git"],
+    missing:["tensorflow","aws","docker","bert","spark","fastapi","deep learning","tableau","data visualization"],
+    tfidf:0.443,skill:0.521,experience:0.3,education:0.9,keyword:0.42,final:0.432,gap:40.0,
+    certs:["ML Specialization – Coursera","NPTEL Data Science"],
+    projects:["Twitter Sentiment Analysis (87%)","House Price Prediction","Student Management System"],
+    tag:"🟠 MAYBE" },
+  { id:"C008",name:"Karthik Reddy",exp:0,edu:"B.Tech CSE – JNTUH",
+    matched:["python","sql","machine learning"],
+    missing:["tensorflow","scikit-learn","nlp","aws","docker","bert","spark","fastapi","deep learning","tableau","data visualization","git"],
+    tfidf:0.312,skill:0.287,experience:0.2,education:0.9,keyword:0.28,final:0.298,gap:73.3,
+    certs:[],
+    projects:["Weather Prediction – Linear Regression","Basic NLTK Chatbot"],
+    tag:"🔴 NOT RECOMMENDED" },
+  { id:"C009",name:"Sneha Kulkarni",exp:2,edu:"B.Tech CSE – VIT",
+    matched:["python","sql","git","docker","aws"],
+    missing:["tensorflow","scikit-learn","nlp","bert","spark","fastapi","machine learning","deep learning","data visualization","tableau"],
+    tfidf:0.298,skill:0.241,experience:0.9,education:0.9,keyword:0.31,final:0.284,gap:66.7,
+    certs:[],
+    projects:["Spring Boot Microservices","React Frontend (Redux)","REST API – AWS ECS"],
+    tag:"🔴 NOT RECOMMENDED" },
+  { id:"C010",name:"Ravi Kumar",exp:4,edu:"MBA – IIM Lucknow",
+    matched:["sql","data visualization","tableau"],
+    missing:["python","tensorflow","scikit-learn","nlp","bert","spark","fastapi","machine learning","deep learning","aws","docker","git"],
+    tfidf:0.198,skill:0.142,experience:0.8,education:0.6,keyword:0.22,final:0.201,gap:80.0,
+    certs:[],
+    projects:["Power BI Dashboards","SQL Business Reports","Data Governance"],
+    tag:"🔴 NOT RECOMMENDED" },
+];
+
+const TAG_STYLE = {
+  "🟢 STRONGLY RECOMMENDED": { bg:"#d1fae5", color:"#065f46", bar:"#10b981", ring:"#10b981" },
+  "🟡 RECOMMENDED":          { bg:"#fef9c3", color:"#854d0e", bar:"#eab308", ring:"#eab308" },
+  "🟠 MAYBE":                { bg:"#ffedd5", color:"#9a3412", bar:"#f97316", ring:"#f97316" },
+  "🔴 NOT RECOMMENDED":      { bg:"#fee2e2", color:"#991b1b", bar:"#ef4444", ring:"#ef4444" },
+};
+
+const WEIGHTS = [
+  { label:"TF-IDF Similarity", key:"tfidf",     w:35, color:"#6366f1" },
+  { label:"Skill Match",       key:"skill",      w:30, color:"#10b981" },
+  { label:"Experience",        key:"experience", w:15, color:"#f59e0b" },
+  { label:"Education",         key:"education",  w:10, color:"#8b5cf6" },
+  { label:"Keyword Density",   key:"keyword",    w:10, color:"#ec4899" },
+];
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let currentFilter = "all";
+let selectedId = null;
+let charts = {};
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+window.onload = () => {
+  renderJDSkills();
+  renderCards();
+  renderStats();
+  renderBarChart();
+  renderDoughnut();
+  renderWeightBars();
+  renderCompare();
+};
+
+function renderJDSkills() {
+  const el = document.getElementById("jd-skills");
+  JD.required.slice(0,6).forEach(s => {
+    el.innerHTML += `<span class="pill" style="background:#ede9fe;color:#5b21b6">${s}</span>`;
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  SIDEBAR CARDS
+// ═══════════════════════════════════════════════════════
+function renderCards() {
+  const search = document.getElementById("searchBox").value.toLowerCase();
+  const list = document.getElementById("cardList");
+  list.innerHTML = "";
+  CANDIDATES.forEach((c,i) => {
+    const ts = TAG_STYLE[c.tag];
+    const matchSearch = c.name.toLowerCase().includes(search);
+    const matchFilter =
+      currentFilter==="all" ? true :
+      currentFilter==="green" ? c.tag.includes("STRONGLY") :
+      currentFilter==="yellow" ? (c.tag.includes("RECOMMENDED") && !c.tag.includes("STRONGLY")) || c.tag.includes("MAYBE") :
+      currentFilter==="red" ? c.tag.includes("NOT") : true;
+    if (!matchSearch || !matchFilter) return;
+
+    const pct = Math.round(c.final*100);
+    const circ = 2*Math.PI*18;
+    const dash = circ * c.final;
+
+    list.innerHTML += `
+    <div class="c-card${selectedId===c.id?' selected':''}" id="card-${c.id}" onclick="selectCandidate('${c.id}')">
+      <div class="c-card-top">
+        <div class="c-avatar">#${i+1}</div>
+        <div style="flex:1;min-width:0">
+          <div class="c-name">${c.name}</div>
+          <div class="c-meta">${c.exp}yr · ${c.edu.split("–")[0].trim()}</div>
+        </div>
+        <div class="c-score-ring">
+          <svg width="48" height="48" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="18" fill="none" stroke="#e5e7eb" stroke-width="4"/>
+            <circle cx="24" cy="24" r="18" fill="none" stroke="${ts.ring}" stroke-width="4"
+              stroke-dasharray="${circ}" stroke-dashoffset="${circ-dash}"
+              stroke-linecap="round" transform="rotate(-90 24 24)"/>
+          </svg>
+          <div class="c-score-text" style="color:${ts.ring}">${pct}%</div>
+        </div>
+      </div>
+      <span class="c-tag" style="background:${ts.bg};color:${ts.color}">${c.tag}</span>
+      <div class="mini-bar-wrap">
+        <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${c.skill*100}%;background:#10b981"></div></div>
+        <div class="mini-bar-label">${Math.round(c.skill*100)}%</div>
+      </div>
+    </div>`;
+  });
+}
+
+function filterCards() { renderCards(); }
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderCards();
+}
+
+// ═══════════════════════════════════════════════════════
+//  CANDIDATE DETAIL
+// ═══════════════════════════════════════════════════════
+function selectCandidate(id) {
+  selectedId = id;
+  switchTab("candidates");
+  renderCards();
+  const c = CANDIDATES.find(x => x.id===id);
+  if (!c) return;
+  const ts = TAG_STYLE[c.tag];
+  const pct = Math.round(c.final*100);
+
+  let scoreRows = WEIGHTS.map(w => `
+    <div class="score-row">
+      <div class="score-row-top">
+        <span class="score-row-label">${w.label}</span>
+        <span class="score-row-val" style="color:${w.color}">${Math.round(c[w.key]*100)}% <span style="color:#9ca3af;font-weight:400">· ${w.w}%</span></span>
+      </div>
+      <div class="mini-bar-wrap">
+        <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${c[w.key]*100}%;background:${w.color}"></div></div>
+        <div class="mini-bar-label">${Math.round(c[w.key]*100)}%</div>
+      </div>
+    </div>`).join("");
+
+  let matchedPills = c.matched.map(s => `<span class="pill" style="background:#dcfce7;color:#166534">${s}</span>`).join("");
+  let missingPills = c.missing.map(s => `<span class="pill" style="background:#ffedd5;color:#9a3412">${s}</span>`).join("");
+  let projRows = c.projects.map(p => `<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #f3f4f6;color:#374151">· ${p}</div>`).join("");
+  let certRows = c.certs.length
+    ? c.certs.map(cert => `<div style="font-size:12px;padding:4px 0;color:#1e3a8a">· ${cert}</div>`).join("")
+    : `<div style="font-size:12px;color:#9ca3af">No certifications listed</div>`;
+
+  document.getElementById("detailPanel").innerHTML = `
+    <div class="detail-header">
+      <div class="detail-header-row">
+        <div>
+          <div class="detail-name">${c.name}</div>
+          <div class="detail-edu">${c.edu}</div>
+          <div style="font-size:11px;opacity:0.7;margin-top:3px">${c.exp} years experience · ${c.id}</div>
+        </div>
+        <div>
+          <div class="detail-big-score">${pct}</div>
+          <div class="detail-score-label">/ 100</div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <span style="font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;background:rgba(255,255,255,0.2);color:#fff">${c.tag}</span>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="panel" style="margin:0">
+        <div class="panel-title">Score Breakdown</div>
+        ${scoreRows}
+      </div>
+      <div class="panel" style="margin:0">
+        <div class="panel-title">Score Radar</div>
+        <canvas id="radarChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="panel" style="margin:0;background:#f0fdf4;border-color:#bbf7d0">
+        <div class="panel-title" style="color:#166534">✅ Matched Skills (${c.matched.length})</div>
+        ${matchedPills}
+      </div>
+      <div class="panel" style="margin:0;background:#fff7ed;border-color:#fed7aa">
+        <div class="panel-title" style="color:#9a3412">❌ Skill Gap — ${c.gap}% (${c.missing.length} skills)</div>
+        ${missingPills || '<span style="font-size:12px;color:#9ca3af">No gaps! Perfect match.</span>'}
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="panel" style="margin:0;background:#faf5ff;border-color:#e9d5ff">
+        <div class="panel-title" style="color:#5b21b6">🚀 Projects</div>
+        ${projRows}
+      </div>
+      <div class="panel" style="margin:0;background:#eff6ff;border-color:#bfdbfe">
+        <div class="panel-title" style="color:#1e40af">🏆 Certifications</div>
+        ${certRows}
+      </div>
+    </div>`;
+
+  // Radar chart
+  setTimeout(() => {
+    const ctx = document.getElementById("radarChart");
+    if (!ctx) return;
+    if (charts.radar) charts.radar.destroy();
+    charts.radar = new Chart(ctx, {
+      type:"radar",
+      data:{
+        labels:["TF-IDF","Skill","Experience","Education","Keywords"],
+        datasets:[{
+          label:c.name,
+          data:WEIGHTS.map(w => Math.round(c[w.key]*100)),
+          backgroundColor:"rgba(124,58,237,0.15)",
+          borderColor:"#7c3aed",
+          borderWidth:2,
+          pointBackgroundColor:"#7c3aed",
+          pointRadius:4
+        }]
+      },
+      options:{
+        scales:{ r:{ min:0, max:100, ticks:{ stepSize:25, font:{ size:9 } }, grid:{ color:"#e5e7eb" }, pointLabels:{ font:{ size:10 } } } },
+        plugins:{ legend:{ display:false } }
+      }
+    });
+  }, 50);
+}
+
+// ═══════════════════════════════════════════════════════
+//  OVERVIEW CHARTS
+// ═══════════════════════════════════════════════════════
+function renderStats() {
+  const strong = CANDIDATES.filter(c=>c.tag.includes("STRONGLY")).length;
+  const rec = CANDIDATES.filter(c=>c.tag==="🟡 RECOMMENDED").length;
+  const maybe = CANDIDATES.filter(c=>c.tag.includes("MAYBE")).length;
+  const no = CANDIDATES.filter(c=>c.tag.includes("NOT")).length;
+  document.getElementById("statsGrid").innerHTML = `
+    <div class="stat-card" style="background:#ede9fe">
+      <div class="stat-num" style="color:#4f46e5">${CANDIDATES.length}</div>
+      <div class="stat-lbl">Total Applicants</div>
+    </div>
+    <div class="stat-card" style="background:#d1fae5">
+      <div class="stat-num" style="color:#059669">${strong}</div>
+      <div class="stat-lbl">Strongly Recommended</div>
+    </div>
+    <div class="stat-card" style="background:#fef9c3">
+      <div class="stat-num" style="color:#d97706">${rec + maybe}</div>
+      <div class="stat-lbl">Recommended / Maybe</div>
+    </div>
+    <div class="stat-card" style="background:#fee2e2">
+      <div class="stat-num" style="color:#dc2626">${no}</div>
+      <div class="stat-lbl">Not Suitable</div>
+    </div>`;
+}
+
+function renderBarChart() {
+  const ctx = document.getElementById("barChart");
+  const ts = CANDIDATES.map(c => TAG_STYLE[c.tag]);
+  charts.bar = new Chart(ctx, {
+    type:"bar",
+    data:{
+      labels: CANDIDATES.map(c => c.name.split(" ")[0]),
+      datasets:[{
+        label:"Final Score (%)",
+        data: CANDIDATES.map(c => Math.round(c.final*100)),
+        backgroundColor: CANDIDATES.map(c => TAG_STYLE[c.tag].bar),
+        borderRadius:6, borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{ display:false },
+        tooltip:{ callbacks:{ label: ctx => `Score: ${ctx.raw}% — ${CANDIDATES[ctx.dataIndex].tag}` } } },
+      scales:{
+        y:{ min:0, max:100, grid:{ color:"#f3f4f6" }, ticks:{ callback:v=>v+"%" } },
+        x:{ grid:{ display:false } }
+      }
+    }
+  });
+}
+
+function renderDoughnut() {
+  const ctx = document.getElementById("doughnutChart");
+  charts.doughnut = new Chart(ctx, {
+    type:"doughnut",
+    data:{
+      labels:["Strongly Rec","Recommended","Maybe","Not Rec"],
+      datasets:[{
+        data:[
+          CANDIDATES.filter(c=>c.tag.includes("STRONGLY")).length,
+          CANDIDATES.filter(c=>c.tag==="🟡 RECOMMENDED").length,
+          CANDIDATES.filter(c=>c.tag.includes("MAYBE")).length,
+          CANDIDATES.filter(c=>c.tag.includes("NOT")).length
+        ],
+        backgroundColor:["#10b981","#eab308","#f97316","#ef4444"],
+        borderWidth:2, borderColor:"#fff"
+      }]
+    },
+    options:{
+      plugins:{ legend:{ position:"bottom", labels:{ font:{ size:11 }, padding:12 } } },
+      cutout:"65%"
+    }
+  });
+}
+
+function renderWeightBars() {
+  const el = document.getElementById("weightBars");
+  el.innerHTML = WEIGHTS.map(w => `
+    <div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="color:#4b5563">${w.label}</span>
+        <span style="font-weight:700;color:${w.color}">${w.w}%</span>
+      </div>
+      <div style="height:8px;background:#f3f4f6;border-radius:4px;overflow:hidden">
+        <div style="width:${w.w}%;height:100%;background:${w.color};border-radius:4px"></div>
+      </div>
+    </div>`).join("");
+}
+
+// ═══════════════════════════════════════════════════════
+//  COMPARE
+// ═══════════════════════════════════════════════════════
+function renderCompare() {
+  const top5 = CANDIDATES.slice(0,5);
+  const colors = ["#7c3aed","#10b981","#f59e0b","#3b82f6","#ec4899"];
+
+  // Chart
+  const ctx = document.getElementById("compareChart");
+  charts.compare = new Chart(ctx, {
+    type:"bar",
+    data:{
+      labels: WEIGHTS.map(w=>w.label),
+      datasets: top5.map((c,i) => ({
+        label: c.name.split(" ")[0],
+        data: WEIGHTS.map(w => Math.round(c[w.key]*100)),
+        backgroundColor: colors[i], borderRadius:4
+      }))
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{ position:"top", labels:{ font:{ size:11 }, padding:12 } } },
+      scales:{
+        y:{ min:0, max:100, ticks:{ callback:v=>v+"%" }, grid:{ color:"#f3f4f6" } },
+        x:{ grid:{ display:false } }
+      }
+    }
+  });
+
+  // Table
+  const table = document.getElementById("compareTable");
+  const rows = [
+    { label:"Final Score", fn: c=>`<strong>${Math.round(c.final*100)}%</strong>` },
+    { label:"Experience",  fn: c=>`${c.exp} yr` },
+    { label:"Skills Matched", fn: c=>c.matched.length },
+    { label:"Skill Gap",   fn: c=>`${c.gap}%` },
+    { label:"Certifications", fn: c=>c.certs.length },
+    { label:"Recommendation", fn: c=>`<span class="pill" style="background:${TAG_STYLE[c.tag].bg};color:${TAG_STYLE[c.tag].color}">${c.tag}</span>` }
+  ];
+  table.innerHTML = `
+    <thead><tr>
+      <th>Metric</th>
+      ${top5.map(c=>`<th>${c.name.split(" ")[0]}</th>`).join("")}
+    </tr></thead>
+    <tbody>
+      ${rows.map(r=>`
+        <tr>
+          <td style="font-weight:600;color:#374151">${r.label}</td>
+          ${top5.map(c=>`<td>${r.fn(c)}</td>`).join("")}
+        </tr>`).join("")}
+    </tbody>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  TAB SWITCHING
+// ═══════════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  document.querySelectorAll(".tab").forEach((t,i) => {
+    t.classList.toggle("active", ["overview","candidates","compare"][i]===name);
+  });
+}
+</script>
+</body>
+</html>
